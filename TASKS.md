@@ -6,7 +6,45 @@ Move finished tasks to **Done** with the date. Add new ideas to **Backlog**.
 ## Up next
 
 ### 6. Branching map
-Replace the linear run with a small node map: fight, elite, rest (heal 30% or upgrade a card), shop, boss.
+Replace the linear encounter list with a branching node map.
+
+**Map generation (`src/engine/map.ts`, new):**
+- Pure, seeded like `newRun`. Produces a `GameMap`: layers of nodes, each
+  `{ id, type: 'fight'|'elite'|'rest'|'shop'|'treasure'|'boss', enemyId?, next: string[] }`.
+- ~8 layers, then one boss node fed by every node in the last layer.
+- Layer 0 is fight-only. One of the last two layers before boss is guaranteed to contain
+  a rest node. No shop/treasure in the layer right before boss.
+- 2-4 nodes per layer; each node connects to 1-2 nodes in the next layer; every node has
+  ≥1 incoming edge.
+- Fight/elite difficulty scales by layer depth using the existing `ENCOUNTER_TIERS`.
+  Elite = same enemy, stats scaled up (e.g. ×1.5 HP, ×1.25 attack) — no new enemy data yet.
+
+**RunState (`types.ts`, bump to version 7):**
+- Replace `encounters` + `floor` with `map: GameMap`, `position: string | null`
+  (current node, null = before layer 0), `visited: string[]`.
+- `RunPhase` gains `'map'`, `'rest'`, `'shop'`.
+
+**`run.ts`:**
+- `newRun` generates the map, starts at `phase: 'map'`.
+- `chooseNode(run, nodeId)` — must be in the current reachable set. Routes by type:
+  fight/elite/boss → `startCombat`; rest → `phase: 'rest'`; shop → `phase: 'shop'` (stub);
+  treasure → grant a relic immediately, stay on `'map'`.
+- Elite win → grant a relic (reuse the relic-choice flow); drop `RELIC_FLOORS`, that gate
+  is replaced by "elites = relics".
+- After rest/shop/treasure/reward, return to `'map'` with reachable nodes recomputed.
+- Victory = boss node's combat won.
+
+**UI (`App.tsx` + new `Map.tsx`):**
+- Vertical scrollable layer list, nodes as tappable icons (🗡️ fight, 👹 elite, 🔥 rest,
+  🛒 shop, 💰 treasure, 👑 boss), CSS connector lines, reachable highlighted / visited
+  dimmed / rest locked.
+- Rest screen: "Heal 30% max HP" only (upgrade comes later).
+- Shop screen: stub, "Nothing to buy yet" + continue.
+- Treasure: instant relic pickup, reuse the relic-choice presentation for one item.
+
+**Tests:** every node reachable from layer 0, boss reachable from every path, a rest node
+guaranteed in the back half, `chooseNode` rejects unreachable ids, elite win grants a relic,
+old save (version 6) discarded.
 
 ## Design (decide in a project chat, not code)
 - **Core identity / twist.** The current base (3 energy, Strike/Defend, intents, Vulnerable/Weak/Poison,
@@ -27,8 +65,10 @@ Replace the linear run with a small node map: fight, elite, rest (heal 30% or up
 - **Card and enemy art.** Pick one consistent style first (e.g. single-colour silhouettes/icons) and an asset
   pipeline with clear licensing (own work, commissioned, or generated with rights you're happy to sell under).
   Cards keep working without art; art is an optional `image` field on card/enemy data.
-- Card upgrades (needs rest sites)
-- Card removal (shop service)
+- Card upgrades at rest sites (unblocked once task 6 lands)
+- Real shop: gold economy, buying cards/relics, card removal (node already exists in task 6, stubbed)
+- Mystery/event nodes — needs a branching-choice event system, bigger than the map itself
+- Elite tiers / mini-bosses as a distinct step up from regular elites
 - Run history / stats screen (best floor, wins, seed)
 - Share a seed via URL (`?seed=123`)
 - Simple sound effects (toggleable)
