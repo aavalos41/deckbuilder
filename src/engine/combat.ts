@@ -11,6 +11,8 @@ export const BASE_ENERGY = 3;
 export const VULNERABLE_MULT = 1.5;
 export const WEAK_MULT = 0.75;
 export const CRIT_MULT = 1.5;
+export const ELITE_HP_MULT = 1.5;
+export const ELITE_ATK_MULT = 1.25;
 
 export function noStatuses(): Statuses {
   return { vulnerable: 0, weak: 0, poison: 0, strengthDown: 0 };
@@ -82,9 +84,15 @@ function rollChance(run: RunState, percent: number): boolean {
   return v * 100 < percent;
 }
 
+/** The enemy's current intent. Elites deal scaled-up attack damage (see ELITE_ATK_MULT) — this is the
+ * single source of truth both `enemyAct` and the UI's intent preview read from. */
 export function currentIntent(enemy: EnemyState): Intent {
   const def = ENEMIES[enemy.defId];
-  return def.pattern[enemy.patternIndex % def.pattern.length];
+  const intent = def.pattern[enemy.patternIndex % def.pattern.length];
+  if (enemy.elite && intent.type === 'attack') {
+    return { ...intent, amount: Math.round(intent.amount * ELITE_ATK_MULT) };
+  }
+  return intent;
 }
 
 export const STATUS_LABELS: Record<StatusId, string> = {
@@ -207,9 +215,10 @@ export function fireRelics(run: RunState, hook: RelicHook, cardType?: CardType):
 
 // ---------- public API (all pure: return a new RunState) ----------
 
-export function startCombat(prev: RunState, enemyId: string): RunState {
+export function startCombat(prev: RunState, enemyId: string, elite = false): RunState {
   const run = structuredClone(prev);
   const def = ENEMIES[enemyId];
+  const maxHp = elite ? Math.round(def.maxHp * ELITE_HP_MULT) : def.maxHp;
   const [drawPile, rng] = shuffle(run.deck, run.rngState);
   run.rngState = rng;
   run.player.block = 0;
@@ -226,10 +235,10 @@ export function startCombat(prev: RunState, enemyId: string): RunState {
     chance: { dodge: 0, crit: 0 },
     turnChance: { dodge: 0, crit: 0 },
     enemy: {
-      defId: enemyId, hp: def.maxHp, maxHp: def.maxHp, block: 0, strength: 0,
-      statuses: noStatuses(), patternIndex: 0,
+      defId: enemyId, hp: maxHp, maxHp, block: 0, strength: 0,
+      statuses: noStatuses(), patternIndex: 0, elite,
     },
-    log: [`A ${def.name} appears!`],
+    log: [`${elite ? 'An elite ' : 'A '}${def.name} appears!`],
     result: 'ongoing',
   };
   drawCards(run, HAND_SIZE);

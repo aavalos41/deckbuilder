@@ -4,47 +4,7 @@ Work top to bottom. Each task should be one small, shippable change (tests + bui
 Move finished tasks to **Done** with the date. Add new ideas to **Backlog**.
 
 ## Up next
-
-### 6. Branching map
-Replace the linear encounter list with a branching node map.
-
-**Map generation (`src/engine/map.ts`, new):**
-- Pure, seeded like `newRun`. Produces a `GameMap`: layers of nodes, each
-  `{ id, type: 'fight'|'elite'|'rest'|'shop'|'treasure'|'boss', enemyId?, next: string[] }`.
-- ~8 layers, then one boss node fed by every node in the last layer.
-- Layer 0 is fight-only. One of the last two layers before boss is guaranteed to contain
-  a rest node. No shop/treasure in the layer right before boss.
-- 2-4 nodes per layer; each node connects to 1-2 nodes in the next layer; every node has
-  ≥1 incoming edge.
-- Fight/elite difficulty scales by layer depth using the existing `ENCOUNTER_TIERS`.
-  Elite = same enemy, stats scaled up (e.g. ×1.5 HP, ×1.25 attack) — no new enemy data yet.
-
-**RunState (`types.ts`, bump to version 7):**
-- Replace `encounters` + `floor` with `map: GameMap`, `position: string | null`
-  (current node, null = before layer 0), `visited: string[]`.
-- `RunPhase` gains `'map'`, `'rest'`, `'shop'`.
-
-**`run.ts`:**
-- `newRun` generates the map, starts at `phase: 'map'`.
-- `chooseNode(run, nodeId)` — must be in the current reachable set. Routes by type:
-  fight/elite/boss → `startCombat`; rest → `phase: 'rest'`; shop → `phase: 'shop'` (stub);
-  treasure → grant a relic immediately, stay on `'map'`.
-- Elite win → grant a relic (reuse the relic-choice flow); drop `RELIC_FLOORS`, that gate
-  is replaced by "elites = relics".
-- After rest/shop/treasure/reward, return to `'map'` with reachable nodes recomputed.
-- Victory = boss node's combat won.
-
-**UI (`App.tsx` + new `Map.tsx`):**
-- Vertical scrollable layer list, nodes as tappable icons (🗡️ fight, 👹 elite, 🔥 rest,
-  🛒 shop, 💰 treasure, 👑 boss), CSS connector lines, reachable highlighted / visited
-  dimmed / rest locked.
-- Rest screen: "Heal 30% max HP" only (upgrade comes later).
-- Shop screen: stub, "Nothing to buy yet" + continue.
-- Treasure: instant relic pickup, reuse the relic-choice presentation for one item.
-
-**Tests:** every node reachable from layer 0, boss reachable from every path, a rest node
-guaranteed in the back half, `chooseNode` rejects unreachable ids, elite win grants a relic,
-old save (version 6) discarded.
+(nothing queued — pull from Design or Backlog)
 
 ## Design (decide in a project chat, not code)
 - **Core identity / twist.** The current base (3 energy, Strike/Defend, intents, Vulnerable/Weak/Poison,
@@ -76,6 +36,18 @@ old save (version 6) discarded.
 - Play Store wrapper (Capacitor or TWA)
 
 ## Done
+- 2026-12-10 — Branching map: `src/engine/map.ts` (new) generates a seeded `GameMap` — a single
+  fight entry node, 6 branching layers (2-4 nodes each, 1-2 edges forward, every node has an
+  incoming edge), then a boss node fed by the whole last layer. Node types: fight, elite, rest,
+  shop, treasure, boss. A rest node is guaranteed in the back two layers; no shop/treasure in the
+  layer right before boss. `RunState.map/position/visited` replace `encounters`/`floor`; `RunPhase`
+  gains `map`/`rest`/`shop`. `chooseNode` walks the map, `rest`/`leaveShop` resolve their nodes.
+  Elites deal ×1.25 attack damage and have ×1.5 HP (`ELITE_*_MULT` in `combat.ts`) and always grant
+  a relic choice on win, replacing the old floor-based `RELIC_FLOORS`; treasure grants one relic
+  outright. Shop is a stub screen ("nothing to buy yet") — real shop is backlogged. Save version 7.
+  `MapView.tsx` renders the layers bottom-to-top as tappable icons. A full-run smoke test
+  (`engine.test.ts`) auto-plays every seed 0-19 to victory, which caught `chooseNode` forgetting to
+  set `phase: 'combat'` before starting a fight.
 - 2026-11-17 — Loadout sources (Class + Patron): `src/data/loadouts.ts` (Warrior, Shaman, Jaguar, Eagle),
   `LOADOUT_KINDS` config, `buildRunLoadout` merges starter decks / pools / passive relics; run stores
   `loadout`. Neutral `REWARD_POOL` = non-starter cards no source claims. New effects: `damage.lifesteal`,

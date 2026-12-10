@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ENEMIES } from '../data/enemies';
 import { RELICS } from '../data/relics';
 import { endTurn, playCard, startCombat } from './combat';
-import { chooseRelic, chooseReward, newRun, resolveCombat } from './run';
+import { chooseNode, chooseRelic, chooseReward, newRun, resolveCombat } from './run';
 import type { RunState } from './types';
 
 ENEMIES.t_idle = { id: 't_idle', name: 'Idle', maxHp: 500, pattern: [{ type: 'block', amount: 0 }] };
@@ -58,24 +58,29 @@ describe('relic hooks', () => {
   });
 });
 
-describe('relic floors', () => {
-  it('no relic after floor 0', () => {
+/** Marks the run's current node as an elite, in place. */
+function markElite(run: RunState): RunState {
+  run.map.nodes[run.position].type = 'elite';
+  return run;
+}
+
+describe('elite relics', () => {
+  it('no relic after a plain fight win', () => {
     expect(win(newRun(3)).phase).toBe('reward');
   });
 
-  it('floor 1 offers 2 distinct unowned relics, deterministically', () => {
-    const atFloor1 = () => { const r = newRun(3); r.floor = 1; r.relics = ['whetstone']; return win(r); };
-    const run = atFloor1();
+  it('an elite win offers 2 distinct unowned relics, deterministically', () => {
+    const atElite = () => { const r = markElite(newRun(3)); r.relics = ['whetstone']; return win(r); };
+    const run = atElite();
     expect(run.phase).toBe('relic');
     expect(run.relicOptions).toHaveLength(2);
     expect(new Set(run.relicOptions).size).toBe(2);
     expect(run.relicOptions).not.toContain('whetstone');
-    expect(atFloor1().relicOptions).toEqual(run.relicOptions);
+    expect(atElite().relicOptions).toEqual(run.relicOptions);
   });
 
   it('choosing a relic keeps it and moves on to the card reward', () => {
-    let run = newRun(3);
-    run.floor = 1;
+    let run = markElite(newRun(3));
     run = win(run);
     const passives = [...run.relics];
     const pick = run.relicOptions[1];
@@ -84,15 +89,14 @@ describe('relic floors', () => {
     expect(run.phase).toBe('reward');
     expect(run.rewardOptions).toHaveLength(3);
     run = chooseReward(run, null);
-    expect(run.phase).toBe('combat');
+    expect(run.phase).toBe('map');
     expect(run.relics).toEqual([...passives, pick]);
   });
 
   it('never offers loadout passives, even to a run without them', () => {
     for (let seed = 0; seed < 50; seed++) {
-      const run = newRun(seed);
+      const run = markElite(newRun(seed));
       run.relics = [];
-      run.floor = 1;
       const offered = win(run).relicOptions;
       expect(offered).not.toContain('jaguarSpirit');
       expect(offered).not.toContain('eagleSpirit');
@@ -100,18 +104,32 @@ describe('relic floors', () => {
   });
 
   it('ignores a relic that was not offered', () => {
-    let run = newRun(3);
-    run.floor = 1;
+    let run = markElite(newRun(3));
     run = win(run);
     const notOffered = Object.keys(RELICS).find((id) => !run.relicOptions.includes(id))!;
     expect(chooseRelic(run, notOffered)).toBe(run);
   });
 
   it('skips the relic phase if fewer than 2 are left', () => {
-    const run = newRun(3);
-    run.floor = 3;
+    const run = markElite(newRun(3));
     run.relics = Object.keys(RELICS).slice(1);
     expect(win(run).phase).toBe('reward');
+  });
+});
+
+describe('treasure relics', () => {
+  it('grants exactly one relic and returns to the map', () => {
+    let run = win(newRun(5));
+    run = chooseReward(run, null); // -> 'map', reachable nodes are the entry node's `next`
+    const nextId = run.map.nodes[run.position].next[0];
+    run.map.nodes[nextId].type = 'treasure';
+    run = chooseNode(run, nextId);
+    expect(run.phase).toBe('relic');
+    expect(run.relicOptions).toHaveLength(1);
+    const pick = run.relicOptions[0];
+    run = chooseRelic(run, pick);
+    expect(run.relics).toContain(pick);
+    expect(run.phase).toBe('map');
   });
 });
 

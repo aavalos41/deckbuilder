@@ -5,11 +5,14 @@ import { DEFAULT_LOADOUT, LOADOUT_KINDS, LOADOUTS } from '../data/loadouts';
 import { RELICS } from '../data/relics';
 import { canPlay, currentIntent, describeIntent, endTurn, playCard } from '../engine/combat';
 import { newSeed } from '../engine/rng';
-import { chooseRelic, chooseReward, newRun, resolveCombat } from '../engine/run';
+import {
+  REST_HEAL_FRACTION, chooseNode, chooseRelic, chooseReward, leaveShop, newRun, rest, resolveCombat,
+} from '../engine/run';
 import { loadRun, saveRun } from '../engine/save';
 import type { RunState } from '../engine/types';
 import { HpBar } from './Bar';
 import { Card } from './Card';
+import { MapView } from './MapView';
 import { Relics } from './Relics';
 import { Statuses } from './Statuses';
 
@@ -36,6 +39,15 @@ export default function App() {
   if (run.phase === 'reward') {
     return <Reward run={run} onPick={(id) => setRun(chooseReward(run, id))} />;
   }
+  if (run.phase === 'rest') {
+    return <Rest run={run} onRest={() => setRun(rest(run))} />;
+  }
+  if (run.phase === 'shop') {
+    return <Shop onLeave={() => setRun(leaveShop(run))} />;
+  }
+  if (run.phase === 'map') {
+    return <MapView run={run} onChoose={(id) => setRun(chooseNode(run, id))} />;
+  }
   return <Combat run={run} setRun={setRun} />;
 }
 
@@ -46,7 +58,7 @@ function Title({ onStart }: { onStart: (sources: string[]) => void }) {
   return (
     <main className="screen screen--center">
       <h1 className="title">Deckbuilder</h1>
-      <p className="muted">Five fights. One boss. Build your deck as you go.</p>
+      <p className="muted">A branching path to one boss. Fight, rest, and loot your way there.</p>
       {LOADOUT_KINDS.map((kind, k) => (
         <section key={kind.id} className="loadout" aria-label={kind.label}>
           <h2 className="loadout__kind">{kind.label}</h2>
@@ -77,7 +89,7 @@ function Combat({ run, setRun }: { run: RunState; setRun: (r: RunState) => void 
   return (
     <main className="screen combat">
       <header className="topbar">
-        <span>Floor {run.floor + 1}/{run.encounters.length}</span>
+        <span>Floor {run.map.nodes[run.position].layer + 1}/{run.map.layers.length}</span>
         <span>Turn {c.turn}</span>
         <span>Deck {run.deck.length}</span>
       </header>
@@ -127,9 +139,10 @@ function Combat({ run, setRun }: { run: RunState; setRun: (r: RunState) => void 
 }
 
 function RelicChoice({ run, onPick }: { run: RunState; onPick: (id: string) => void }) {
+  const fromTreasure = run.map.nodes[run.position].type === 'treasure';
   return (
     <main className="screen screen--center">
-      <h2>Victory!</h2>
+      <h2>{fromTreasure ? 'Treasure!' : 'Victory!'}</h2>
       <p className="muted">HP {run.player.hp}/{run.player.maxHp}. Take a relic:</p>
       <div className="relic-choice">
         {run.relicOptions.map((id) => (
@@ -158,13 +171,34 @@ function Reward({ run, onPick }: { run: RunState; onPick: (id: string | null) =>
   );
 }
 
+function Rest({ run, onRest }: { run: RunState; onRest: () => void }) {
+  const healAmount = Math.round(run.player.maxHp * REST_HEAL_FRACTION);
+  return (
+    <main className="screen screen--center">
+      <h2>🔥 Rest site</h2>
+      <p className="muted">HP {run.player.hp}/{run.player.maxHp}.</p>
+      <button className="btn btn--primary" onClick={onRest}>Heal {healAmount} HP</button>
+    </main>
+  );
+}
+
+function Shop({ onLeave }: { onLeave: () => void }) {
+  return (
+    <main className="screen screen--center">
+      <h2>🛒 Shop</h2>
+      <p className="muted">Nothing to buy yet.</p>
+      <button className="btn btn--primary" onClick={onLeave}>Continue</button>
+    </main>
+  );
+}
+
 function End({ run, onRestart }: { run: RunState; onRestart: () => void }) {
   const won = run.phase === 'victory';
   return (
     <main className="screen screen--center">
       <h1 className="title">{won ? 'You win' : 'Defeated'}</h1>
       <p className="muted">
-        {won ? 'The Gatekeeper falls.' : `Fell on floor ${run.floor + 1}.`}{' '}
+        {won ? 'The Gatekeeper falls.' : `Fell on floor ${run.map.nodes[run.position].layer + 1}.`}{' '}
         {run.loadout.map((id) => LOADOUTS[id]?.name).join(' · ')} · Seed {run.seed}
       </p>
       <button className="btn btn--primary" onClick={onRestart}>Back to title</button>

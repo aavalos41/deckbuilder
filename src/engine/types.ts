@@ -107,6 +107,8 @@ export interface Combatant {
 export interface EnemyState extends Combatant {
   defId: string;
   patternIndex: number;
+  /** Elite scaling: higher max HP, harder-hitting attacks (see ELITE_HP_MULT / ELITE_ATK_MULT). */
+  elite?: boolean;
 }
 
 export interface CombatState {
@@ -127,16 +129,35 @@ export interface CombatState {
   result: 'ongoing' | 'won' | 'lost';
 }
 
-export type RunPhase = 'combat' | 'relic' | 'reward' | 'victory' | 'defeat';
+export type RunPhase = 'combat' | 'relic' | 'reward' | 'rest' | 'shop' | 'map' | 'victory' | 'defeat';
+
+/** A node on the run's branching map. `enemyId` is set for fight/elite/boss; `next` are node ids in the layer after. */
+export type NodeType = 'fight' | 'elite' | 'rest' | 'shop' | 'treasure' | 'boss';
+
+export interface MapNode {
+  id: string;
+  type: NodeType;
+  enemyId?: string;
+  layer: number;
+  next: string[];
+}
+
+/** `layers[0]` is the single entry node; the last layer is always `['boss']`. */
+export interface GameMap {
+  nodes: Record<string, MapNode>;
+  layers: string[][];
+}
 
 export interface RunState {
-  version: 6;
+  version: 7;
   seed: number;
   /** Chosen LoadoutSource ids, one per kind. */
   loadout: string[];
   rngState: number;
-  floor: number; // 0-based index into the run's encounter list
-  encounters: string[]; // enemy def ids
+  map: GameMap;
+  /** Current node id. Set to the entry node immediately by `newRun` — there's no choice before it. */
+  position: string;
+  visited: string[];
   player: Combatant;
   deck: CardInstance[];
   nextUid: number;
@@ -144,5 +165,5 @@ export interface RunState {
   combat: CombatState | null;
   rewardOptions: string[]; // card def ids
   relics: string[]; // relic def ids, in pickup order
-  relicOptions: string[]; // relic def ids offered on a relic floor
+  relicOptions: string[]; // relic def ids offered at a relic choice (elite win or treasure)
 }

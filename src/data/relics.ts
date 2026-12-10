@@ -34,6 +34,5 @@ export const RELICS: Record<string, RelicDef> = {
   },
 };
 
-/** Floors (0-based) after which you pick 1 of RELIC_CHOICES relics. Temporary until the map exists. */
-export const RELIC_FLOORS: number[] = [1, 3];
+/** How many relics are offered on an elite win. */
 export const RELIC_CHOICES = 2;

@@ -96,6 +96,9 @@ describe('runs with a loadout', () => {
     saveRun(run);
     expect(loadRun()?.loadout).toEqual(['shaman', 'eagle']);
     expect(loadRun()?.relics).toEqual(['eagleSpirit']);
+
+    globalThis.localStorage.setItem('deckbuilder.run.v7', JSON.stringify({ ...run, version: 6 }));
+    expect(loadRun()).toBeNull();
   });
 });
 
