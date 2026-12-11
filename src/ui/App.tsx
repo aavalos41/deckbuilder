@@ -280,12 +280,17 @@ function Reward({ run, onPick }: { run: RunState; onPick: (id: string | null) =>
 }
 
 function Rest({ run, onRest }: { run: RunState; onRest: () => void }) {
-  const healAmount = Math.round(run.player.maxHp * REST_HEAL_FRACTION);
+  const missing = run.player.maxHp - run.player.hp;
+  const healAmount = Math.min(missing, Math.round(run.player.maxHp * REST_HEAL_FRACTION));
   return (
     <main className="screen screen--center">
       <h2>🔥 Rest site</h2>
       <p className="muted">HP {run.player.hp}/{run.player.maxHp}.</p>
-      <button className="btn btn--primary" onClick={onRest}>Heal {healAmount} HP</button>
+      {healAmount > 0 ? (
+        <button className="btn btn--primary" onClick={onRest}>Heal {healAmount} HP</button>
+      ) : (
+        <button className="btn btn--primary" onClick={onRest}>Continue (full HP)</button>
+      )}
     </main>
   );
 }
