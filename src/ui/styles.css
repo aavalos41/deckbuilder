@@ -155,7 +155,7 @@ h1, h2 { margin: 0 0 8px; font-weight: 600; }
 
 /* Map */
 .map { overflow-y: auto; }
-.map__layers { position: relative; display: flex; flex-direction: column-reverse; gap: 18px; width: 100%; max-width: 340px; margin: 8px 0; }
+.map__layers { position: relative; display: flex; flex-direction: column-reverse; gap: 18px; width: 100%; max-width: 340px; margin: 8px auto; }
 /* Every layer shares the same fixed-width column slots (--slots, set from JS), so a node's
    column only depends on its own index within its layer — columns line up top to bottom
    instead of each row centering independently around its own, different, item count. */
@@ -180,9 +180,7 @@ h1, h2 { margin: 0 0 8px; font-weight: 600; }
   font: inherit;
   padding: 6px 4px;
 }
-.map__node-icon { color: var(--text); }
-.map__node--current .map__node-icon { color: #1a1a1a; }
-.map__node--locked .map__node-icon { color: var(--muted); }
+.map__node-icon { font-size: 20px; }
 .map__node-label { font-size: 10px; color: var(--muted); }
 .map__node-check {
   position: absolute;

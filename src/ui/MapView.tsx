@@ -2,8 +2,10 @@ import type { CSSProperties } from 'react';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { availableNodes } from '../engine/run';
 import type { NodeType, RunState } from '../engine/types';
-import { NodeIcon } from './MapIcons';
 
+const ICONS: Record<NodeType, string> = {
+  fight: '🗡️', elite: '👹', rest: '🔥', shop: '🏺', treasure: '💰', boss: '👑',
+};
 const LABELS: Record<NodeType, string> = {
   fight: 'Fight', elite: 'Elite', rest: 'Rest', shop: 'Shop', treasure: 'Treasure', boss: 'Boss',
 };
@@ -109,7 +111,7 @@ export function MapView({ run, onChoose }: { run: RunState; onChoose: (nodeId: s
                     disabled={!isAvailable}
                     onClick={() => onChoose(id)}
                   >
-                    <NodeIcon type={node.type} />
+                    <span className="map__node-icon" aria-hidden="true">{ICONS[node.type]}</span>
                     {isVisited && <span className="map__node-check" aria-hidden="true">✓</span>}
                     <span className="map__node-label">{LABELS[node.type]}</span>
                   </button>

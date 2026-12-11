@@ -55,6 +55,11 @@ Move finished tasks to **Done** with the date. Add new ideas to **Backlog**.
   `NodeIcon`), consistent weight/style across fight/elite/rest/shop/treasure/boss. Rough
   first pass, not a full art pass (still backlogged) — easy to refine later since each
   icon is one `path` string.
+  **Reverted 2026-12-11**: didn't read better than the emoji on-device, back to `ICONS`
+  (incl. 🏺), `MapIcons.tsx` deleted. The grid layout fix stays — also centered
+  `.map__layers` itself (`margin: 8px auto`, it was hugging the left edge on-device since
+  `.screen` doesn't center a narrower flex child by default). Custom icons are still
+  backlogged under "Card and enemy art" if revisited later.
 - 2026-12-11 — Map lines + visited markers: `MapView.tsx` measures each rendered node's DOM
   position (via refs, recalculated on resize) and draws an SVG overlay of lines for every
   `node.next` edge — dim for locked, brighter accent for already-walked, bold accent for the
