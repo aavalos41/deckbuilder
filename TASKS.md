@@ -8,10 +8,8 @@ Move finished tasks to **Done** with the date. Add new ideas to **Backlog**.
    center` with `flex-wrap` in `src/ui/styles.css`), so nodes drift instead of lining up
    into columns — fix by giving each node a fixed x-slot (grid) so columns stay aligned
    layer to layer, which also makes the connection lines more predictable to draw. While
-   in there,
-   swap the shop icon (🛒, doesn't fit the Nahua theme) and ideally the rest of the emoji
-   set (`ICONS` in `MapView.tsx`) for a small set of custom SVG icons in one consistent
-   style.
+   in there, swap the rest of the emoji set (`ICONS` in `MapView.tsx`) for a small set of
+   custom SVG icons in one consistent style (shop already swapped 🛒→🏺 as a quick fix).
 2. **Animation pass (functional, CSS-first).** Moved up from Backlog — fights are hard to
    follow with no feedback. Card flies to enemy when played, floating damage/block numbers,
    hit shake, HP bar ease, enemy intent pulse, card draw slide-in. Respect

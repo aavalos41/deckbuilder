@@ -3,7 +3,7 @@ import { availableNodes } from '../engine/run';
 import type { NodeType, RunState } from '../engine/types';
 
 const ICONS: Record<NodeType, string> = {
-  fight: '🗡️', elite: '👹', rest: '🔥', shop: '🛒', treasure: '💰', boss: '👑',
+  fight: '🗡️', elite: '👹', rest: '🔥', shop: '🏺', treasure: '💰', boss: '👑',
 };
 const LABELS: Record<NodeType, string> = {
   fight: 'Fight', elite: 'Elite', rest: 'Rest', shop: 'Shop', treasure: 'Treasure', boss: 'Boss',
