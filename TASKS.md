@@ -4,7 +4,25 @@ Work top to bottom. Each task should be one small, shippable change (tests + bui
 Move finished tasks to **Done** with the date. Add new ideas to **Backlog**.
 
 ## Up next
-(nothing queued — pull from Design or Backlog)
+1. **Map lines + visited markers.** `src/ui/MapView.tsx` renders node connections from
+   `node.next` but draws no lines, so links look arbitrary (e.g. an elite on the right
+   connecting to a fight on the left is correct data, just invisible with nothing to show
+   the path). Draw connecting lines between layers (SVG overlay, positioned via node refs
+   or a fixed-grid layout so positions are computable without measuring the DOM). Mark
+   visited nodes with a checkmark/distinct icon instead of just `opacity: 0.5`
+   (`.map__node--visited` in `src/ui/styles.css`), so cleared fights are easy to tell from
+   untouched ones.
+2. **Map layout + icon pass.** Each `.map__layer` centers independently (`justify-content:
+   center` with `flex-wrap` in `src/ui/styles.css`), so nodes drift instead of lining up
+   into columns — fix by giving each node a fixed x-slot (grid) so columns stay aligned
+   layer to layer, which also makes task 1's lines predictable to draw. While in there,
+   swap the shop icon (🛒, doesn't fit the Nahua theme) and ideally the rest of the emoji
+   set (`ICONS` in `MapView.tsx`) for a small set of custom SVG icons in one consistent
+   style.
+3. **Animation pass (functional, CSS-first).** Moved up from Backlog — fights are hard to
+   follow with no feedback. Card flies to enemy when played, floating damage/block numbers,
+   hit shake, HP bar ease, enemy intent pulse, card draw slide-in. Respect
+   `prefers-reduced-motion`. No animation library unless CSS can't do it.
 
 ## Design (decide in a project chat, not code)
 - **Core identity / twist.** The current base (3 energy, Strike/Defend, intents, Vulnerable/Weak/Poison,
@@ -19,9 +37,6 @@ Move finished tasks to **Done** with the date. Add new ideas to **Backlog**.
 - Warrior has no class-only card pool yet (all old cards are neutral). Consider moving Strength cards
   (Inflame, Flex, Bash, Cleave) into it so Shaman runs don't see them.
 - Show dodge/crit chance as chips when a this-turn boost is active.
-- **Animation pass (functional, CSS-first).** Card flies to enemy when played, floating damage/block numbers,
-  hit shake, HP bar ease, enemy intent pulse, card draw slide-in. Respect `prefers-reduced-motion`.
-  No animation library unless CSS can't do it.
 - **Card and enemy art.** Pick one consistent style first (e.g. single-colour silhouettes/icons) and an asset
   pipeline with clear licensing (own work, commissioned, or generated with rights you're happy to sell under).
   Cards keep working without art; art is an optional `image` field on card/enemy data.
