@@ -83,7 +83,11 @@ h1, h2 { margin: 0 0 8px; font-weight: 600; }
 .hand {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  align-content: start;
   gap: 8px;
+  /* Reserve room for a 2nd row of cards so crossing the one-row/two-row line (drawing a 5th
+     card, or playing down from 5 to 4) doesn't shift the log and End turn button below it. */
+  min-height: calc(120px * 2 + 8px);
 }
 .reward { display: grid; grid-template-columns: repeat(3, minmax(0, 110px)); gap: 10px; margin: 12px 0; }
 

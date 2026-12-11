@@ -10,6 +10,12 @@ Move finished tasks to **Done** with the date. Add new ideas to **Backlog**.
 - **Core identity / twist.** The current base (3 energy, Strike/Defend, intents, Vulnerable/Weak/Poison,
   relics, branching map) is very close to Slay the Spire. Pick 1–2 signature mechanics that make this game
   its own *before* adding lots of content, and rename generic terms to fit a theme.
+  - **Candidate: fixed 4-card hand, draw-on-play** (Wildfrost-style) instead of discard-all/draw-5 each
+    turn. Always exactly 4 cards; playing one immediately draws its replacement. A real identity shift,
+    not just a UI tweak — reworks Focus/Commune (useless or OP against a hard cap; needs a different
+    effect) and changes deck-cycling math (enough energy lets you cycle most of the deck in one turn).
+    2026-12-11: shelved for now in favour of just fixing the hand's visual jump (below); still worth
+    a proper look whenever this item gets picked up for real.
 - **Setting and tone.** Leaning Nahua: the last night of the 52-year cycle, travel to light the New Fire
   before the tzitzimimeh descend. Codex-style art, glyph icons, bar-and-dot counters. Levers: Class
   (Warrior, Shaman — Shaman prioritised over Tlacuilo, which felt harder to grasp) + Patron (Jaguar, Eagle).
