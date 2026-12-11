@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CARDS } from '../data/cards';
 import { ENEMIES } from '../data/enemies';
 import { DEFAULT_LOADOUT, LOADOUT_KINDS, LOADOUTS } from '../data/loadouts';
@@ -9,7 +9,7 @@ import {
   REST_HEAL_FRACTION, chooseNode, chooseRelic, chooseReward, leaveShop, newRun, rest, resolveCombat,
 } from '../engine/run';
 import { loadRun, saveRun } from '../engine/save';
-import type { RunState } from '../engine/types';
+import type { CardInstance, RunState } from '../engine/types';
 import { HpBar } from './Bar';
 import { Card } from './Card';
 import { MapView } from './MapView';
@@ -80,11 +80,89 @@ function Title({ onStart }: { onStart: (sources: string[]) => void }) {
   );
 }
 
+interface FxNumber { id: number; target: 'enemy' | 'player'; kind: 'damage' | 'block' | 'heal'; amount: number; jitter: number }
+interface FlyingCard {
+  id: number; name: string; type: string;
+  left: number; top: number; width: number; height: number;
+  dx: number; dy: number; phase: 'start' | 'end';
+}
+
+let fxSeq = 0;
+
 function Combat({ run, setRun }: { run: RunState; setRun: (r: RunState) => void }) {
   const c = run.combat!;
   const enemyDef = ENEMIES[c.enemy.defId];
   const intent = currentIntent(c.enemy);
   const over = c.result !== 'ongoing';
+
+  const enemyRef = useRef<HTMLElement>(null);
+  const cardRefs = useRef(new Map<string, HTMLButtonElement>());
+  const [fx, setFx] = useState<FxNumber[]>([]);
+  const [flying, setFlying] = useState<FlyingCard | null>(null);
+  const [enemyShaking, setEnemyShaking] = useState(false);
+  const [playerShaking, setPlayerShaking] = useState(false);
+  const [intentPulsing, setIntentPulsing] = useState(false);
+  const prevTurn = useRef(c.turn);
+
+  useEffect(() => {
+    if (prevTurn.current !== c.turn) {
+      prevTurn.current = c.turn;
+      setIntentPulsing(true);
+    }
+  }, [c.turn]);
+
+  // Compares combat state before/after an action and turns the HP/block deltas it produced
+  // into floating numbers + a shake, rather than animating each engine step individually.
+  function applyRun(next: RunState) {
+    if (next.combat) {
+      const events: FxNumber[] = [];
+      const pushDelta = (target: FxNumber['target'], prevHp: number, nextHp: number, prevBlock: number, nextBlock: number) => {
+        const dmg = prevHp - nextHp;
+        if (dmg > 0) events.push({ id: fxSeq++, target, kind: 'damage', amount: dmg, jitter: ((fxSeq * 37) % 36) - 18 });
+        else if (dmg < 0) events.push({ id: fxSeq++, target, kind: 'heal', amount: -dmg, jitter: ((fxSeq * 37) % 36) - 18 });
+        const blockGain = nextBlock - prevBlock;
+        if (blockGain > 0) events.push({ id: fxSeq++, target, kind: 'block', amount: blockGain, jitter: ((fxSeq * 37) % 36) - 18 });
+      };
+      pushDelta('enemy', c.enemy.hp, next.combat.enemy.hp, c.enemy.block, next.combat.enemy.block);
+      pushDelta('player', run.player.hp, next.player.hp, run.player.block, next.player.block);
+      if (events.length) {
+        setFx((f) => [...f, ...events]);
+        for (const e of events) setTimeout(() => setFx((f) => f.filter((x) => x.id !== e.id)), 900);
+      }
+      if (next.combat.enemy.hp < c.enemy.hp) setEnemyShaking(true);
+      if (next.player.hp < run.player.hp) setPlayerShaking(true);
+    }
+    setRun(next);
+  }
+
+  function handlePlay(card: CardInstance) {
+    const btn = cardRefs.current.get(card.uid);
+    const enemyEl = enemyRef.current;
+    const def = CARDS[card.defId];
+    const next = playCard(run, card.uid);
+    if (next !== run && btn && enemyEl) {
+      const startRect = btn.getBoundingClientRect();
+      const endRect = enemyEl.getBoundingClientRect();
+      const id = fxSeq++;
+      setFlying({
+        id,
+        name: def.name,
+        type: def.type,
+        left: startRect.left,
+        top: startRect.top,
+        width: startRect.width,
+        height: startRect.height,
+        dx: (endRect.left + endRect.width / 2) - (startRect.left + startRect.width / 2),
+        dy: (endRect.top + endRect.height / 2) - (startRect.top + startRect.height / 2),
+        phase: 'start',
+      });
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        setFlying((f) => (f && f.id === id ? { ...f, phase: 'end' } : f));
+      }));
+      setTimeout(() => setFlying((f) => (f && f.id === id ? null : f)), 420);
+    }
+    applyRun(next);
+  }
 
   return (
     <main className="screen combat">
@@ -94,13 +172,18 @@ function Combat({ run, setRun }: { run: RunState; setRun: (r: RunState) => void 
         <span>Deck {run.deck.length}</span>
       </header>
 
-      <section className="enemy">
+      <section className={`enemy${enemyShaking ? ' shake' : ''}`} ref={enemyRef} onAnimationEnd={() => setEnemyShaking(false)}>
         <div className="enemy__name">{enemyDef.name}{enemyDef.boss && ' 👑'}</div>
-        <div className="enemy__intent">
+        <div className={`enemy__intent${intentPulsing ? ' intent-pulse' : ''}`} onAnimationEnd={() => setIntentPulsing(false)}>
           {over ? (c.result === 'won' ? 'Defeated' : '—') : `Intends: ${describeIntent(intent, c.enemy, run.player)}`}
         </div>
         <HpBar hp={c.enemy.hp} maxHp={c.enemy.maxHp} block={c.enemy.block} />
         <Statuses who={c.enemy} />
+        {fx.filter((f) => f.target === 'enemy').map((f) => (
+          <span key={f.id} className={`fx-number fx-number--${f.kind}`} style={{ left: `calc(50% + ${f.jitter}px)` }}>
+            {f.kind === 'damage' ? `-${f.amount}` : f.kind === 'heal' ? `+${f.amount}` : `+${f.amount} 🛡`}
+          </span>
+        ))}
       </section>
 
       <section className="log" aria-live="polite">
@@ -109,7 +192,7 @@ function Combat({ run, setRun }: { run: RunState; setRun: (r: RunState) => void 
         ))}
       </section>
 
-      <section className="player">
+      <section className={`player${playerShaking ? ' shake' : ''}`} onAnimationEnd={() => setPlayerShaking(false)}>
         <div className="player__row">
           <span className="energy" aria-label={`${c.energy} energy`}>⚡ {c.energy}/{c.maxEnergy}</span>
           <span className="muted small">Draw {c.drawPile.length} · Discard {c.discardPile.length}
@@ -118,22 +201,47 @@ function Combat({ run, setRun }: { run: RunState; setRun: (r: RunState) => void 
         <HpBar hp={run.player.hp} maxHp={run.player.maxHp} block={run.player.block} />
         <Statuses who={run.player} />
         <Relics ids={run.relics} />
+        {fx.filter((f) => f.target === 'player').map((f) => (
+          <span key={f.id} className={`fx-number fx-number--${f.kind}`} style={{ left: `calc(50% + ${f.jitter}px)` }}>
+            {f.kind === 'damage' ? `-${f.amount}` : f.kind === 'heal' ? `+${f.amount}` : `+${f.amount} 🛡`}
+          </span>
+        ))}
       </section>
 
       <section className="hand">
         {c.hand.map((card) => (
           <Card
             key={card.uid}
+            ref={(el) => {
+              if (el) cardRefs.current.set(card.uid, el);
+              else cardRefs.current.delete(card.uid);
+            }}
             def={CARDS[card.defId]}
             playable={canPlay(run, card)}
-            onClick={() => setRun(playCard(run, card.uid))}
+            onClick={() => handlePlay(card)}
           />
         ))}
       </section>
 
-      <button className="btn btn--primary endturn" onClick={() => setRun(endTurn(run))} disabled={over}>
+      <button className="btn btn--primary endturn" onClick={() => applyRun(endTurn(run))} disabled={over}>
         End turn
       </button>
+
+      {flying && (
+        <div
+          className={`card card--${flying.type} card-fly`}
+          style={{
+            left: flying.left,
+            top: flying.top,
+            width: flying.width,
+            height: flying.height,
+            transform: flying.phase === 'end' ? `translate(${flying.dx}px, ${flying.dy}px) scale(0.35)` : 'translate(0, 0) scale(1)',
+            opacity: flying.phase === 'end' ? 0 : 1,
+          }}
+        >
+          <span className="card__name">{flying.name}</span>
+        </div>
+      )}
     </main>
   );
 }

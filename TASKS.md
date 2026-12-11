@@ -4,10 +4,7 @@ Work top to bottom. Each task should be one small, shippable change (tests + bui
 Move finished tasks to **Done** with the date. Add new ideas to **Backlog**.
 
 ## Up next
-1. **Animation pass (functional, CSS-first).** Moved up from Backlog — fights are hard to
-   follow with no feedback. Card flies to enemy when played, floating damage/block numbers,
-   hit shake, HP bar ease, enemy intent pulse, card draw slide-in. Respect
-   `prefers-reduced-motion`. No animation library unless CSS can't do it.
+(nothing queued — pull from Design or Backlog)
 
 ## Design (decide in a project chat, not code)
 - **Core identity / twist.** The current base (3 energy, Strike/Defend, intents, Vulnerable/Weak/Poison,
@@ -36,6 +33,19 @@ Move finished tasks to **Done** with the date. Add new ideas to **Backlog**.
 - Play Store wrapper (Capacitor or TWA)
 
 ## Done
+- 2026-12-11 — Animation pass (combat): `App.tsx`'s `Combat` diffs the player/enemy HP and
+  block before vs. after `playCard`/`endTurn` and turns the deltas into floating `-N`/`+N`/
+  `+N 🛡` numbers (`.fx-number`, floats up and fades, `styles.css`) plus a brief shake on
+  whichever side got hit (`.shake`, reset via `onAnimationEnd` so it can replay). The HP bar
+  already eased width; bumped to 0.3s to match. Enemy intent gets a scale pulse when `c.turn`
+  changes. New cards in hand (drawn, not just re-rendered) play a slide-up `cardIn` on mount,
+  since React only mounts genuinely new `card.uid` keys. Playing a card spawns a short-lived
+  fixed-position ghost (`.card-fly`, `Card` now `forwardRef` so its DOM rect can be measured)
+  that flies from the card's on-screen position to the enemy section via a JS-measured,
+  CSS-transitioned transform (data-driven, so plain `@keyframes` can't do it — still no
+  animation library). A blanket `prefers-reduced-motion: reduce` override collapses every
+  animation/transition duration to ~0. All net-per-action, not a step-by-step replay of
+  multi-hit turns — enough feedback for a hobby-scale change, not a combat log replayer.
 - 2026-12-11 — Map layout + icon pass: `.map__layer` is now a CSS grid with `--slots`
   (the widest layer's node count, set from JS) fixed-width columns shared by every layer;
   each node gets an explicit `grid-column-start` from its index, centered within the shared

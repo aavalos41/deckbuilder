@@ -53,18 +53,19 @@ h1, h2 { margin: 0 0 8px; font-weight: 600; }
 .topbar { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
 
 .enemy, .player {
+  position: relative;
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 12px;
   padding: 12px;
 }
 .enemy__name { font-size: 18px; font-weight: 600; }
-.enemy__intent { color: var(--accent); margin: 4px 0 8px; font-size: 14px; }
+.enemy__intent { display: inline-block; color: var(--accent); margin: 4px 0 8px; font-size: 14px; }
 .player__row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
 .energy { font-weight: 700; color: var(--accent); font-size: 18px; }
 
 .hp__track { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; }
-.hp__fill { height: 100%; background: var(--hp); transition: width 0.25s ease; }
+.hp__fill { height: 100%; background: var(--hp); transition: width 0.3s ease; }
 .hp__label { font-size: 13px; margin-top: 4px; }
 .hp__block { color: var(--block); }
 
@@ -102,6 +103,7 @@ h1, h2 { margin: 0 0 8px; font-weight: 600; }
   gap: 2px;
   cursor: pointer;
   transition: transform 0.12s ease, opacity 0.12s ease;
+  animation: cardIn 240ms ease;
 }
 .card--attack { border-top-color: var(--attack); }
 .card:active:not(:disabled) { transform: translateY(-4px) scale(0.98); }
@@ -200,3 +202,54 @@ h1, h2 { margin: 0 0 8px; font-weight: 600; }
 .map__node--current .map__node-label { color: #1a1a1a; }
 .map__node--visited { opacity: 0.65; }
 .map__node--locked { opacity: 0.3; }
+
+/* Combat feedback animations — CSS-driven; the flying-card ghost is the one bit that needs
+   JS, since it animates between two positions measured at play time, but it's still a plain
+   CSS transition under the hood, not an animation library. */
+@keyframes cardIn { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(5px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(2px); }
+}
+.shake { animation: shake 320ms ease; }
+
+@keyframes pulseIntent { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+.intent-pulse { animation: pulseIntent 420ms ease; }
+
+@keyframes floatUp {
+  0% { transform: translate(-50%, 0); opacity: 1; }
+  100% { transform: translate(-50%, -30px); opacity: 0; }
+}
+.fx-number {
+  position: absolute;
+  top: 6px;
+  font-weight: 700;
+  font-size: 15px;
+  pointer-events: none;
+  animation: floatUp 900ms ease forwards;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+.fx-number--damage { color: var(--hp); }
+.fx-number--block { color: var(--block); }
+.fx-number--heal { color: #7fd98f; }
+
+.card-fly {
+  position: fixed;
+  z-index: 50;
+  pointer-events: none;
+  min-height: 0;
+  justify-content: center;
+  align-items: center;
+  transition: transform 380ms cubic-bezier(0.3, 0.6, 0.3, 1), opacity 380ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

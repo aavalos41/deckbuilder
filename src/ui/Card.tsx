@@ -1,3 +1,4 @@
+import { forwardRef } from 'react';
 import type { CardDef } from '../engine/types';
 
 interface Props {
@@ -6,9 +7,10 @@ interface Props {
   onClick?: () => void;
 }
 
-export function Card({ def, playable = true, onClick }: Props) {
+export const Card = forwardRef<HTMLButtonElement, Props>(function Card({ def, playable = true, onClick }, ref) {
   return (
     <button
+      ref={ref}
       className={`card card--${def.type} ${playable ? '' : 'card--disabled'}`}
       onClick={onClick}
       disabled={!playable}
@@ -23,4 +25,4 @@ export function Card({ def, playable = true, onClick }: Props) {
       </span>
     </button>
   );
-}
+});
