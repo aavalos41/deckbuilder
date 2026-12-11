@@ -4,22 +4,15 @@ Work top to bottom. Each task should be one small, shippable change (tests + bui
 Move finished tasks to **Done** with the date. Add new ideas to **Backlog**.
 
 ## Up next
-1. **Map lines + visited markers.** `src/ui/MapView.tsx` renders node connections from
-   `node.next` but draws no lines, so links look arbitrary (e.g. an elite on the right
-   connecting to a fight on the left is correct data, just invisible with nothing to show
-   the path). Draw connecting lines between layers (SVG overlay, positioned via node refs
-   or a fixed-grid layout so positions are computable without measuring the DOM). Mark
-   visited nodes with a checkmark/distinct icon instead of just `opacity: 0.5`
-   (`.map__node--visited` in `src/ui/styles.css`), so cleared fights are easy to tell from
-   untouched ones.
-2. **Map layout + icon pass.** Each `.map__layer` centers independently (`justify-content:
+1. **Map layout + icon pass.** Each `.map__layer` centers independently (`justify-content:
    center` with `flex-wrap` in `src/ui/styles.css`), so nodes drift instead of lining up
    into columns — fix by giving each node a fixed x-slot (grid) so columns stay aligned
-   layer to layer, which also makes task 1's lines predictable to draw. While in there,
+   layer to layer, which also makes the connection lines more predictable to draw. While
+   in there,
    swap the shop icon (🛒, doesn't fit the Nahua theme) and ideally the rest of the emoji
    set (`ICONS` in `MapView.tsx`) for a small set of custom SVG icons in one consistent
    style.
-3. **Animation pass (functional, CSS-first).** Moved up from Backlog — fights are hard to
+2. **Animation pass (functional, CSS-first).** Moved up from Backlog — fights are hard to
    follow with no feedback. Card flies to enemy when played, floating damage/block numbers,
    hit shake, HP bar ease, enemy intent pulse, card draw slide-in. Respect
    `prefers-reduced-motion`. No animation library unless CSS can't do it.
@@ -51,6 +44,15 @@ Move finished tasks to **Done** with the date. Add new ideas to **Backlog**.
 - Play Store wrapper (Capacitor or TWA)
 
 ## Done
+- 2026-12-11 — Map lines + visited markers: `MapView.tsx` measures each rendered node's DOM
+  position (via refs, recalculated on resize) and draws an SVG overlay of lines for every
+  `node.next` edge — dim for locked, brighter accent for already-walked, bold accent for the
+  edges currently choosable from `run.position`. Visited (non-current) nodes get a small ✓
+  badge in `.map__node-check` instead of relying on `opacity` alone. Confirmed via a headless
+  screenshot at phone width that the data was already correct (an edge crossing from one side
+  to the other, e.g. elite-right to fight-left, is a real connection, just unreadable without
+  a line) — the remaining visual drift is `.map__layer` centering independently per row, left
+  for task "Map layout + icon pass" below.
 - 2026-12-10 — Branching map: `src/engine/map.ts` (new) generates a seeded `GameMap` — a single
   fight entry node, 6 branching layers (2-4 nodes each, 1-2 edges forward, every node has an
   incoming edge), then a boss node fed by the whole last layer. Node types: fight, elite, rest,
