@@ -4,13 +4,7 @@ Work top to bottom. Each task should be one small, shippable change (tests + bui
 Move finished tasks to **Done** with the date. Add new ideas to **Backlog**.
 
 ## Up next
-1. **Map layout + icon pass.** Each `.map__layer` centers independently (`justify-content:
-   center` with `flex-wrap` in `src/ui/styles.css`), so nodes drift instead of lining up
-   into columns — fix by giving each node a fixed x-slot (grid) so columns stay aligned
-   layer to layer, which also makes the connection lines more predictable to draw. While
-   in there, swap the rest of the emoji set (`ICONS` in `MapView.tsx`) for a small set of
-   custom SVG icons in one consistent style (shop already swapped 🛒→🏺 as a quick fix).
-2. **Animation pass (functional, CSS-first).** Moved up from Backlog — fights are hard to
+1. **Animation pass (functional, CSS-first).** Moved up from Backlog — fights are hard to
    follow with no feedback. Card flies to enemy when played, floating damage/block numbers,
    hit shake, HP bar ease, enemy intent pulse, card draw slide-in. Respect
    `prefers-reduced-motion`. No animation library unless CSS can't do it.
@@ -42,6 +36,15 @@ Move finished tasks to **Done** with the date. Add new ideas to **Backlog**.
 - Play Store wrapper (Capacitor or TWA)
 
 ## Done
+- 2026-12-11 — Map layout + icon pass: `.map__layer` is now a CSS grid with `--slots`
+  (the widest layer's node count, set from JS) fixed-width columns shared by every layer;
+  each node gets an explicit `grid-column-start` from its index, centered within the shared
+  slots, so columns stay aligned top to bottom instead of each row centering independently
+  (`MapView.tsx`, `styles.css`). Replaced the full emoji `ICONS` set (incl. the 🏺 quick-fix)
+  with a small flat single-colour SVG glyph set, one file (`src/ui/MapIcons.tsx`,
+  `NodeIcon`), consistent weight/style across fight/elite/rest/shop/treasure/boss. Rough
+  first pass, not a full art pass (still backlogged) — easy to refine later since each
+  icon is one `path` string.
 - 2026-12-11 — Map lines + visited markers: `MapView.tsx` measures each rendered node's DOM
   position (via refs, recalculated on resize) and draws an SVG overlay of lines for every
   `node.next` edge — dim for locked, brighter accent for already-walked, bold accent for the
